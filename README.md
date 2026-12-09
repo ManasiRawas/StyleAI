@@ -1,6 +1,6 @@
 # StyleAI · AI Fashion Stylist
 
-**Live app:** _add your Cloud Run URL here after deploying_ · **Built by** [Manasi Rawas](https://www.linkedin.com/in/manasi-rawas-analytics) · **Brand partner:** [SAZERI Studio](https://www.instagram.com/sazeristudio/)
+**Live app:** [style-ai-indol.vercel.app](https://style-ai-indol.vercel.app) · **Built by** [Manasi Rawas](https://www.linkedin.com/in/manasi-rawas-analytics) · **Brand partner:** [SAZERI Studio](https://www.instagram.com/sazeristudio/)
 
 StyleAI is a fashion-tech product that plans complete outfits from the clothes you already own. It catalogues your wardrobe from photos with computer vision, styles each look for the occasion and weather, applies a seasonal trend layer, links to shops for anything missing, and measures how people use it on a live analytics dashboard.
 
