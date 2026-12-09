@@ -97,7 +97,9 @@ def store():
         if os.getenv("ANALYTICS_STORE", "sqlite") == "firestore":
             _store = _FirestoreStore(os.getenv("FIRESTORE_COLLECTION", "styleai_events"))
         else:
-            _store = _SQLiteStore(os.getenv("SQLITE_PATH", "analytics.db"))
+            # Serverless hosts (e.g. Vercel) only allow writing to /tmp
+            default = "/tmp/analytics.db" if os.getenv("VERCEL") else "analytics.db"
+            _store = _SQLiteStore(os.getenv("SQLITE_PATH", default))
     return _store
 
 
