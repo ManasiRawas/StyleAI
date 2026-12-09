@@ -3,6 +3,8 @@ export type Outfit = {
   bottom: string;
   shoes: string;
   accessories: string;
+  palette: { top: string; bottom: string; shoes: string; accessories: string };
+  one_piece: boolean;
   style_score: number;
   reason: string;
   trend_tags: string[];

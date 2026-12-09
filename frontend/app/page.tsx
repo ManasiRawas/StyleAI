@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import OutfitSketch from "@/components/OutfitSketch";
 import { api, shopLinks, SAZERI, type Outfit } from "@/lib/api";
 import { useWardrobe } from "@/lib/wardrobe";
 import { track } from "@/lib/track";
@@ -48,6 +49,12 @@ export default function StylistPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [outfit, setOutfit] = useState<Outfit | null>(null);
+  const [preview, setPreview] = useState<{ url: string } | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState("");
+
+  // Free the old preview image when it is replaced
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
 
   async function generate(e: React.FormEvent) {
     e.preventDefault();
@@ -75,6 +82,8 @@ export default function StylistPage() {
         }),
       });
       setOutfit(data);
+      setPreview(null);
+      setPreviewError("");
       track("outfit_generated", {
         occasion: occasion.trim().toLowerCase(),
         style,
@@ -101,6 +110,52 @@ export default function StylistPage() {
       : []
   );
   const shopItems = outfit ? outfit.shop_items.filter((i) => !ownedSlots.has(i.label)) : [];
+
+  // Slot -> photo of the user's own garment used in that slot
+  const ownedPhotos: Partial<Record<"top" | "bottom" | "shoes" | "accessories", string>> = {};
+  if (outfit) {
+    for (const s of SLOTS) {
+      const item = wardrobe.find(
+        (w) => outfit.wardrobe_items_used.includes(w.name) && outfit[s.key].toLowerCase().includes(w.name.toLowerCase())
+      );
+      if (item) ownedPhotos[s.key] = item.thumb;
+    }
+  }
+
+  async function seeThisLook() {
+    if (!outfit) return;
+    setPreviewLoading(true);
+    setPreviewError("");
+    try {
+      const res = await fetch("/api/visualize-outfit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          top: outfit.top,
+          bottom: outfit.bottom,
+          shoes: outfit.shoes,
+          accessories: outfit.accessories,
+          gender,
+          references: Object.values(ownedPhotos).slice(0, 4),
+        }),
+      });
+      if (!res.ok) {
+        let msg = "Couldn't create the preview. Please try again.";
+        try {
+          const d = await res.json();
+          if (typeof d.detail === "string") msg = d.detail;
+        } catch {}
+        throw new Error(msg);
+      }
+      const blob = await res.blob();
+      setPreview({ url: URL.createObjectURL(blob) });
+      track("outfit_visualized", { with_wardrobe: Object.keys(ownedPhotos).length > 0 });
+    } catch (err) {
+      setPreviewError(err instanceof Error ? err.message : "Couldn't create the preview.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
 
   return (
     <div>
@@ -251,6 +306,67 @@ export default function StylistPage() {
           )}
         </div>
       </section>
+
+      {/* See the look */}
+      {outfit && (
+        <section className="rise mx-auto mt-12 max-w-6xl px-5">
+          <p className="eyebrow">See the look</p>
+          <h2 className="mt-2 font-serif text-3xl font-bold">Your outfit, laid out</h2>
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            <div className="card p-4">
+              <div className="mb-3 flex items-center justify-between px-2">
+                <p className="text-sm font-semibold">Style sketch</p>
+                <p className="text-xs text-muted">Instant · in your outfit&apos;s colours</p>
+              </div>
+              <div className="aspect-[5/6] overflow-hidden rounded-2xl">
+                <OutfitSketch
+                  palette={outfit.palette}
+                  onePiece={outfit.one_piece}
+                  owned={ownedPhotos}
+                  labels={{ top: outfit.top, bottom: outfit.bottom, shoes: outfit.shoes, accessories: outfit.accessories }}
+                />
+              </div>
+            </div>
+
+            <div className="card flex flex-col p-4">
+              <div className="mb-3 flex items-center justify-between px-2">
+                <p className="text-sm font-semibold">AI photo preview</p>
+                <p className="text-xs text-muted">Realistic flat-lay · made on request</p>
+              </div>
+              <div className="relative flex aspect-[5/6] items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-black/30">
+                {preview ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={preview.url} alt={`AI flat-lay of ${outfit.top}, ${outfit.bottom}, ${outfit.shoes}, ${outfit.accessories}`} className="h-full w-full object-cover" />
+                    <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1 text-xs text-ink/90">AI-generated preview</span>
+                  </>
+                ) : previewLoading ? (
+                  <div className="text-center">
+                    <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-wine" />
+                    <p className="mt-4 text-sm text-muted">Styling your flat-lay… about 10–20 seconds</p>
+                  </div>
+                ) : (
+                  <div className="px-8 text-center">
+                    <p className="font-serif text-2xl font-bold">See it for real</p>
+                    <p className="mt-2 text-sm text-muted">
+                      Generate a photo-style flat-lay of this exact outfit
+                      {Object.keys(ownedPhotos).length > 0 ? ", using your own wardrobe pieces" : ""}.
+                    </p>
+                    <button onClick={seeThisLook} className="btn btn-primary mt-6">See this look</button>
+                    <p className="mt-3 text-xs text-muted">5 previews per day</p>
+                  </div>
+                )}
+              </div>
+              {previewError && <p className="mt-3 rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-300">{previewError}</p>}
+              {preview && (
+                <button onClick={seeThisLook} disabled={previewLoading} className="btn btn-outline mt-3 self-center text-sm">
+                  {previewLoading ? "Generating…" : "Try another angle"}
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Shop the look */}
       {outfit && shopItems.length > 0 && (

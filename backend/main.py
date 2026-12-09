@@ -77,6 +77,16 @@ class OutfitRequest(BaseModel):
     use_trends: bool = True
 
 
+class VisualRequest(BaseModel):
+    top: str = Field(max_length=120)
+    bottom: str = Field(max_length=120)
+    shoes: str = Field(max_length=120)
+    accessories: str = Field(max_length=160)
+    gender: str = Field(max_length=20)
+    # data URLs of the user's own wardrobe photos used in this outfit (small JPEG thumbnails)
+    references: list[str] = Field(default_factory=list, max_length=4)
+
+
 class Event(BaseModel):
     visitor_id: str = Field(min_length=8, max_length=64)
     session_id: str = Field(min_length=8, max_length=64)
@@ -140,6 +150,48 @@ async def analyze_item(request: Request, file: UploadFile = File(...)):
         raise HTTPException(503, f"The AI stylist is unavailable right now. {exc}")
     # The image is not stored anywhere; only the description is returned.
     return item.model_dump()
+
+
+# ---------- Outfit visual: paid image generation, so it is tightly limited ----------
+
+IMAGE_DAILY_LIMIT = int(os.getenv("IMAGE_DAILY_LIMIT", "40"))  # across all visitors, per server instance
+IMAGE_PER_VISITOR = int(os.getenv("IMAGE_PER_VISITOR_PER_DAY", "5"))
+_image_day = {"date": "", "total": 0, "by_ip": defaultdict(int)}
+
+
+def check_image_quota(request: Request):
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    if _image_day["date"] != today:
+        _image_day.update(date=today, total=0, by_ip=defaultdict(int))
+    ip = client_ip(request)
+    if _image_day["total"] >= IMAGE_DAILY_LIMIT:
+        raise HTTPException(429, "Today's outfit previews are used up. Please come back tomorrow.")
+    if _image_day["by_ip"][ip] >= IMAGE_PER_VISITOR:
+        raise HTTPException(429, f"You've used your {IMAGE_PER_VISITOR} outfit previews for today.")
+    _image_day["total"] += 1
+    _image_day["by_ip"][ip] += 1
+
+
+def _decode_data_url(url: str) -> tuple[bytes, str] | None:
+    import base64
+    import re
+
+    m = re.match(r"^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$", url)
+    if not m:
+        return None
+    data = base64.b64decode(m.group(2))
+    return (data, m.group(1)) if len(data) <= 1_000_000 else None
+
+
+@app.post("/visualize-outfit")
+def visualize(data: VisualRequest, request: Request):
+    check_image_quota(request)
+    refs = [r for r in (_decode_data_url(u) for u in data.references) if r]
+    try:
+        img, mime = ai.visualize_outfit(data.model_dump(), data.gender, refs)
+    except ai.AIUnavailable as exc:
+        raise HTTPException(503, f"Couldn't create the outfit preview. {exc}")
+    return Response(content=img, media_type=mime, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/events", status_code=204)

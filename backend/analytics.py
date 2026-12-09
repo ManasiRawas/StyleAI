@@ -21,11 +21,12 @@ ALLOWED_EVENTS = {
     "sazeri_click",
     "plan_click",
     "trend_view",
+    "outfit_visualized",
 }
 
 ALLOWED_PROPS = {
     "path", "occasion", "style", "weather", "dress_code", "used_wardrobe", "trend_matches",
-    "style_score", "category", "slot", "store", "plan", "source",
+    "style_score", "category", "slot", "store", "plan", "source", "with_wardrobe",
 }
 
 

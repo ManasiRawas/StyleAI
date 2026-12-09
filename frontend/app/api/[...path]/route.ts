@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED = new Set(["config", "trends", "generate-outfit", "analyze-item", "events", "analytics/summary"]);
+const ALLOWED = new Set(["config", "trends", "generate-outfit", "analyze-item", "events", "analytics/summary", "visualize-outfit"]);
 
 // On Cloud Run the backend is private: fetch a Google-signed identity token for it
 // from the metadata server. Locally (no K_SERVICE) no token is needed.

@@ -45,11 +45,20 @@ class ShopItem(BaseModel):
     query: str = Field(description="A short shopping search query, 2-5 words")
 
 
+class Palette(BaseModel):
+    top: str = Field(description="Hex colour of the top, like #F4EFE3")
+    bottom: str = Field(description="Hex colour of the bottom, or #00000000 if not needed")
+    shoes: str = Field(description="Hex colour of the shoes")
+    accessories: str = Field(description="Hex colour of the main accessory")
+
+
 class OutfitAI(BaseModel):
     top: str
     bottom: str
     shoes: str
     accessories: str
+    palette: Palette
+    one_piece: bool = Field(description="True if the top slot is a dress, saree, jumpsuit or other one-piece")
     style_score: int = Field(ge=0, le=100)
     reason: str
     trend_tags: list[str]
@@ -115,6 +124,7 @@ def build_outfit_prompt(req: dict, trends: Optional[dict]) -> str:
         "- top, bottom, shoes, accessories: under 8 words each, no explanations.",
         "- For a one-piece outfit (dress, saree, jumpsuit) put it in top and write 'Not needed' in bottom.",
         "- style_score: an integer from 0 to 100.",
+        "- palette: the main colour of each piece as a hex code.",
         "- reason: two short sentences, under 30 words total.",
         "- shop_items: one search query per slot (Top, Bottom, Shoes, Accessories), skip slots marked 'Not needed' and slots filled by the user's own wardrobe items.",
     ]
@@ -194,6 +204,8 @@ def generate_outfit(req: dict, trends: Optional[dict]) -> OutfitAI:
             bottom="Chocolate brown wide-leg trousers",
             shoes="Tan leather loafers",
             accessories="Gold hoops and structured tote",
+            palette=Palette(top="#F4EFE3", bottom="#4B2E22", shoes="#A0703F", accessories="#D9B77E"),
+            one_piece=False,
             style_score=92,
             reason="Polished but relaxed for the occasion. Earthy tones are on trend this season.",
             trend_tags=["Ivory", "Chocolate brown", "Wide-leg trousers"] if trends else [],
@@ -276,3 +288,67 @@ def analyze_item(image: bytes, mime_type: str) -> ItemAI:
         except Exception as exc:
             raise AIUnavailable("Gemini returned an unexpected response.") from exc
     return parsed
+
+
+
+# ---------- Outfit visual (flat-lay image) ----------
+
+IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
+IMAGE_SIZE = os.getenv("GEMINI_IMAGE_SIZE", "1K")
+
+
+def build_visual_prompt(outfit: dict, gender: str, has_refs: bool) -> str:
+    pieces = [outfit["top"]]
+    if outfit.get("bottom") and outfit["bottom"].lower() != "not needed":
+        pieces.append(outfit["bottom"])
+    pieces += [outfit["shoes"], outfit["accessories"]]
+    lines = [
+        "Create a high-end fashion catalogue FLAT-LAY photograph of this complete outfit, "
+        f"styled for a {gender.lower()} wardrobe:",
+        *[f"- {p}" for p in pieces],
+        "",
+        "Art direction: shot from directly above on a warm ivory linen background, soft natural daylight, "
+        "gentle shadows, pieces neatly arranged with breathing room like an editorial knolling layout, "
+        "true-to-life colours and fabric textures.",
+        "Strict rules: no people, no mannequins, no body parts, no faces, no text, no logos, no watermarks, no brand names.",
+    ]
+    if has_refs:
+        lines.append(
+            "The attached photos are the user's own garments. Reproduce those exact pieces "
+            "(same colour, pattern and cut) in the flat-lay, and generate the remaining pieces to match."
+        )
+    return "\n".join(lines)
+
+
+def visualize_outfit(outfit: dict, gender: str, refs: list[tuple[bytes, str]]) -> tuple[bytes, str]:
+    """Return (image_bytes, mime_type) of a flat-lay render of the outfit."""
+    if _mock_enabled():
+        # 1x1 ivory PNG so the UI can be tested without spending credits
+        import base64
+        return base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP48P4/AAXyAvkC3bErAAAAAElFTkSuQmCC"
+        ), "image/png"
+
+    from google.genai import types
+
+    contents: list = [types.Part.from_bytes(data=b, mime_type=m) for b, m in refs[:4]]
+    contents.append(build_visual_prompt(outfit, gender, bool(refs)))
+    try:
+        resp = _get_client().models.generate_content(
+            model=IMAGE_MODEL,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                response_modalities=["IMAGE"],
+                image_config=types.ImageConfig(aspect_ratio="3:4", image_size=IMAGE_SIZE),
+            ),
+        )
+    except AIUnavailable:
+        raise
+    except Exception as exc:
+        raise AIUnavailable(_describe(exc)) from exc
+
+    for cand in resp.candidates or []:
+        for part in (cand.content.parts if cand.content else []) or []:
+            if part.inline_data and part.inline_data.data:
+                return part.inline_data.data, part.inline_data.mime_type or "image/png"
+    raise AIUnavailable("The image model returned no picture. Please try again.")
