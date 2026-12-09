@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "About" };
 const STACK = [
   ["Frontend", "Next.js 16, React 19, TypeScript, Tailwind CSS 4"],
   ["Backend", "Python, FastAPI, Pydantic"],
-  ["AI", "Google Gemini 2.5 Flash: structured JSON outfits and vision-based wardrobe tagging"],
+  ["AI", "Google Gemini Flash: structured JSON outfits and vision-based wardrobe tagging"],
   ["Data", "Firestore event store, first-party product analytics, curated trend dataset"],
   ["Cloud", "Google Cloud Run (two containerised services), Cloud Build, Secret Manager"],
 ];

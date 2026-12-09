@@ -15,7 +15,7 @@ People own more clothes than they wear, yet still feel they have "nothing to wea
 | Capability | How it works | Fashion-industry skill shown |
 |---|---|---|
 | **Digital wardrobe** | Upload clothing photos; Gemini Vision returns category, colour (name + hex), pattern, style tags, season and occasions as structured JSON. Images are resized in the browser and never stored on the server. | Fashion AI, computer vision, product cataloguing |
-| **AI stylist** | Occasion, weather, style, dress code and favourite colour go to Gemini 2.5 Flash with a strict response schema. The model prefers the user's own wardrobe items and reports which ones it used. | Recommendation systems, prompt engineering, structured LLM output |
+| **AI stylist** | Occasion, weather, style, dress code and favourite colour go to Gemini Flash with a strict response schema. The model prefers the user's own wardrobe items and reports which ones it used. | Recommendation systems, prompt engineering, structured LLM output |
 | **Trend layer** | A versioned seasonal dataset (colours, silhouettes, key pieces, themes with 1–5 signal strength and direction) shapes recommendations. Each outfit returns only the trend tags it actually uses, validated server-side. | Trend intelligence, merchandising |
 | **Shop the Look** | Search links to Myntra, Ajio and Amazon for each slot the user doesn't already own. Clicks are tracked per slot and store. | E-commerce, conversion |
 | **Brand partnership** | SAZERI Studio featured as the first brand partner; its collection will be added to Shop the Look. | Brand and retail partnerships |
@@ -38,7 +38,7 @@ Browser ──► styleai-web (Cloud Run, public)
                      ▼
             styleai-api (Cloud Run, private)
               FastAPI · Pydantic
-              ├── Gemini 2.5 Flash (outfits + vision)   key in Secret Manager
+              ├── Gemini Flash (outfits + vision)   key in Secret Manager
               ├── trends.json (seasonal trend layer)
               └── Firestore (analytics events)
 ```
