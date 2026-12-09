@@ -13,3 +13,7 @@ frontend/.next/
 
 # Logs
 *.log
+
+# Local analytics
+backend/analytics.db
+.env

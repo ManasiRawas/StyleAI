@@ -1,0 +1,40 @@
+{
+  "season": "Winter 2026 / Spring 2027",
+  "updated": "2026-12-09",
+  "source_note": "Editorial trend signals curated by StyleAI from runway, street-style and retail observation. Signal strength is a 1-5 editorial rating, not sales data. Updated each season.",
+  "colors": [
+    { "name": "Burgundy", "hex": "#6D1A36", "signal": 5, "direction": "rising", "pairs_with": ["Camel", "Ivory", "Denim blue"] },
+    { "name": "Chocolate brown", "hex": "#4B2E22", "signal": 5, "direction": "stable", "pairs_with": ["Butter yellow", "Ivory", "Sky blue"] },
+    { "name": "Butter yellow", "hex": "#F3DE8A", "signal": 4, "direction": "rising", "pairs_with": ["Chocolate brown", "White", "Olive"] },
+    { "name": "Olive green", "hex": "#6B6B3A", "signal": 4, "direction": "rising", "pairs_with": ["Ivory", "Rust", "Black"] },
+    { "name": "Ivory", "hex": "#F4EFE3", "signal": 4, "direction": "stable", "pairs_with": ["Burgundy", "Navy", "Chocolate brown"] },
+    { "name": "Navy", "hex": "#1F2A44", "signal": 3, "direction": "stable", "pairs_with": ["Ivory", "Butter yellow", "Grey"] },
+    { "name": "Sage green", "hex": "#9CAF88", "signal": 3, "direction": "cooling", "pairs_with": ["White", "Beige", "Lilac"] },
+    { "name": "Rust", "hex": "#B5532E", "signal": 3, "direction": "rising", "pairs_with": ["Olive green", "Denim blue", "Cream"] }
+  ],
+  "silhouettes": [
+    { "name": "Wide-leg trousers", "signal": 5, "direction": "stable" },
+    { "name": "Relaxed tailoring", "signal": 5, "direction": "rising" },
+    { "name": "Barrel-leg jeans", "signal": 4, "direction": "rising" },
+    { "name": "Longline coats and shackets", "signal": 4, "direction": "stable" },
+    { "name": "Co-ord sets", "signal": 4, "direction": "stable" },
+    { "name": "Bias-cut midi skirts", "signal": 3, "direction": "stable" },
+    { "name": "Boxy cropped shirts", "signal": 3, "direction": "cooling" }
+  ],
+  "pieces": [
+    { "name": "Suede jacket", "category": "Outerwear", "signal": 5 },
+    { "name": "Ballet flats and Mary Janes", "category": "Shoes", "signal": 4 },
+    { "name": "Statement belt", "category": "Accessories", "signal": 4 },
+    { "name": "Printed kurta set", "category": "Ethnic wear", "signal": 4 },
+    { "name": "Linen shirt", "category": "Tops", "signal": 4 },
+    { "name": "Oversized graphic tee", "category": "Tops", "signal": 3 },
+    { "name": "Chunky loafers", "category": "Shoes", "signal": 3 },
+    { "name": "Slim sporty sneakers", "category": "Shoes", "signal": 4 }
+  ],
+  "themes": [
+    { "name": "Quiet luxury", "description": "Neutral palettes, quality fabrics, minimal logos." },
+    { "name": "Indo-western fusion", "description": "Kurtas, co-ords and drapes paired with western tailoring and sneakers." },
+    { "name": "Boho revival", "description": "Suede, fringe, soft florals and relaxed layers." },
+    { "name": "Elevated basics", "description": "Well-cut essentials that mix across occasions." }
+  ]
+}

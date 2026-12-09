@@ -1,0 +1,67 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { track } from "@/lib/track";
+
+const LINKS = [
+  { href: "/", label: "Stylist" },
+  { href: "/wardrobe", label: "Wardrobe" },
+  { href: "/trends", label: "Trends" },
+  { href: "/insights", label: "Insights" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/about", label: "About" },
+];
+
+export default function Nav() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    track("page_view", { path: pathname });
+  }, [pathname]);
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-[#e4dccf] bg-ivory/90 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
+        <Link href="/" className="font-serif text-2xl font-bold tracking-tight">
+          Style<span className="text-wine">AI</span>
+        </Link>
+        <nav className="hidden gap-7 text-sm font-medium md:flex">
+          {LINKS.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className={pathname === l.href ? "text-wine" : "text-ink/70 hover:text-ink"}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <button
+          className="rounded-full border border-ink/20 px-4 py-1.5 text-sm md:hidden"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-label="Menu"
+        >
+          {open ? "Close" : "Menu"}
+        </button>
+      </div>
+      {open && (
+        <nav className="flex flex-col border-t border-[#e4dccf] px-5 py-3 md:hidden">
+          {LINKS.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              onClick={() => setOpen(false)}
+              className={`py-2 ${pathname === l.href ? "text-wine" : "text-ink/80"}`}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </header>
+  );
+}

@@ -1,146 +1,167 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
-from dotenv import load_dotenv
-from google import genai
+"""StyleAI API: AI outfit generation, wardrobe analysis, trends and product analytics."""
 
+import json
 import os
+import time
+from collections import defaultdict, deque
+from pathlib import Path
+from typing import Optional
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
 
 load_dotenv()
 
-app = FastAPI(
-    title="StyleAI API",
-    version="3.0.0"
-)
+import ai  # noqa: E402
+import analytics  # noqa: E402
 
-os.makedirs("images", exist_ok=True)
+app = FastAPI(title="StyleAI API", version="4.0.0")
 
-app.mount(
-    "/images",
-    StaticFiles(directory="images"),
-    name="images"
-)
-
+origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
-client = genai.Client(
-    api_key=os.getenv("GEMINI_API_KEY")
-)
+TRENDS = json.loads((Path(__file__).parent / "data" / "trends.json").read_text())
 
+# ---------- Simple per-IP rate limit for AI calls ----------
+
+AI_LIMIT = int(os.getenv("AI_RATE_LIMIT", "20"))  # calls per window
+AI_WINDOW = int(os.getenv("AI_RATE_WINDOW_SECONDS", "600"))
+_hits: dict[str, deque] = defaultdict(deque)
+
+
+def client_ip(request: Request) -> str:
+    # In production the API is private and only the frontend can call it,
+    # so the X-Client-IP it sets is trustworthy.
+    ip = request.headers.get("x-client-ip")
+    if ip:
+        return ip
+    return request.client.host if request.client else "unknown"
+
+
+def check_rate_limit(request: Request):
+    ip = client_ip(request)
+    now = time.time()
+    q = _hits[ip]
+    while q and now - q[0] > AI_WINDOW:
+        q.popleft()
+    if len(q) >= AI_LIMIT:
+        raise HTTPException(429, "You've reached the limit for now. Please try again in a few minutes.")
+    q.append(now)
+
+
+# ---------- Models ----------
+
+
+class WardrobeItem(BaseModel):
+    name: str = Field(max_length=80)
+    category: str = Field(max_length=40)
+    color_name: str = Field(default="", max_length=40)
 
 
 class OutfitRequest(BaseModel):
-    occasion: str
-    gender: str
-    weather: str
-    style: str
-    dressCode: str
-    color: str
+    occasion: str = Field(min_length=1, max_length=80)
+    gender: str = Field(max_length=20)
+    weather: str = Field(max_length=20)
+    style: str = Field(max_length=30)
+    dressCode: str = Field(max_length=30)
+    color: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    wardrobe: list[WardrobeItem] = Field(default_factory=list, max_length=60)
+    use_trends: bool = True
 
+
+class Event(BaseModel):
+    visitor_id: str = Field(min_length=8, max_length=64)
+    session_id: str = Field(min_length=8, max_length=64)
+    event: str
+    props: dict = Field(default_factory=dict)
+
+
+# ---------- Routes ----------
 
 
 @app.get("/")
-def home():
+def health():
+    return {"status": "ok", "project": "StyleAI", "version": app.version}
+
+
+@app.get("/config")
+def config():
     return {
-        "status": "success",
-        "project": "StyleAI",
-        "version": "3.0.0",
-        "message": "Welcome to StyleAI 🚀"
+        "payment_links": {
+            "premium": os.getenv("PAYMENT_LINK_PREMIUM", ""),
+            "pro": os.getenv("PAYMENT_LINK_PRO", ""),
+        },
+        "brand": {
+            "instagram_handle": "sazeristudio",
+            "instagram_url": "https://www.instagram.com/sazeristudio/",
+        },
+        "contact": {"address": "1305 Kasba Peth, Pune, Maharashtra, India"},
     }
+
+
+@app.get("/trends")
+def trends():
+    return TRENDS
 
 
 @app.post("/generate-outfit")
-def generate_outfit(data: OutfitRequest):
-
-    prompt = f"""
-You are StyleAI, an elite celebrity fashion stylist.
-
-Generate ONE premium outfit recommendation.
-
-User Details:
-Occasion: {data.occasion}
-Gender: {data.gender}
-Weather: {data.weather}
-Style: {data.style}
-Dress Code: {data.dressCode}
-Favorite Color: {data.color}
-
-RULES:
-- Keep Top, Bottom, Shoes and Accessories under 8 words.
-- Never explain clothing items.
-- Do not use bullet points.
-- Use practical, stylish fashion.
-- Style Score must look like: 96/100
-- Why must be only two short sentences (under 25 words).
-
-Return EXACTLY in this format:
-
-Top: White linen shirt
-Bottom: Black tailored trousers
-Shoes: White leather sneakers
-Accessories: Silver watch
-Style Score: 96/100
-Why: Elegant for the occasion while remaining comfortable. The colors complement each other perfectly.
-"""
-
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt
-    )
-
-    text = response.text.replace("**", "").strip()
-
-    outfit = {
-        "top": "",
-        "bottom": "",
-        "shoes": "",
-        "accessories": "",
-        "style_score": "",
-        "reason": ""
-    }
-
-    for line in text.splitlines():
-
-        line = line.strip()
-
-        if line.startswith("Top:"):
-            outfit["top"] = line.replace("Top:", "").strip()
-
-        elif line.startswith("Bottom:"):
-            outfit["bottom"] = line.replace("Bottom:", "").strip()
-
-        elif line.startswith("Shoes:"):
-            outfit["shoes"] = line.replace("Shoes:", "").strip()
-
-        elif line.startswith("Accessories:"):
-            outfit["accessories"] = line.replace("Accessories:", "").strip()
-
-        elif line.startswith("Style Score:"):
-            outfit["style_score"] = line.replace("Style Score:", "").strip()
-
-        elif line.startswith("Why:"):
-            outfit["reason"] = line.replace("Why:", "").strip()
-
-    return outfit
+def generate_outfit(data: OutfitRequest, request: Request):
+    check_rate_limit(request)
+    try:
+        outfit = ai.generate_outfit(data.model_dump(), TRENDS if data.use_trends else None)
+    except ai.AIUnavailable as exc:
+        raise HTTPException(503, f"The AI stylist is unavailable right now. {exc}")
+    return outfit.model_dump()
 
 
-@app.get("/hello")
-def hello():
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
+@app.post("/analyze-item")
+async def analyze_item(request: Request, file: UploadFile = File(...)):
+    if file.content_type not in IMAGE_TYPES:
+        raise HTTPException(415, "Please upload a JPG, PNG or WebP image.")
+    data = await file.read()
+    if len(data) > MAX_IMAGE_BYTES:
+        raise HTTPException(413, "Image is larger than 5 MB.")
+    check_rate_limit(request)
+    try:
+        item = ai.analyze_item(data, file.content_type)
+    except ai.AIUnavailable as exc:
+        raise HTTPException(503, f"The AI stylist is unavailable right now. {exc}")
+    # The image is not stored anywhere; only the description is returned.
+    return item.model_dump()
 
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents="Say hello to StyleAI in one sentence."
-    )
 
-    return {
-        "response": response.text
-    }
+@app.post("/events", status_code=204)
+def track(ev: Event):
+    if ev.event not in analytics.ALLOWED_EVENTS:
+        raise HTTPException(400, "Unknown event")
+    try:
+        analytics.record(ev.visitor_id, ev.session_id, ev.event, ev.props)
+    except Exception:
+        pass  # Analytics must never break the product
+    return Response(status_code=204)
+
+
+_summary_cache: dict = {"at": 0.0, "data": None}
+
+
+@app.get("/analytics/summary")
+def analytics_summary(days: Optional[int] = 30):
+    days = max(1, min(days or 30, 90))
+    now = time.time()
+    if _summary_cache["data"] and now - _summary_cache["at"] < 60 and _summary_cache["data"]["window_days"] == days:
+        return _summary_cache["data"]
+    data = analytics.summary(days)
+    _summary_cache.update(at=now, data=data)
+    return data
