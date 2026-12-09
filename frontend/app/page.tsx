@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import OutfitSketch from "@/components/OutfitSketch";
+import { emojisFor } from "@/lib/emoji";
 import { api, shopLinks, SAZERI, type AppConfig, type LookPhoto, type Outfit } from "@/lib/api";
 import { useWardrobe } from "@/lib/wardrobe";
 import { track } from "@/lib/track";
@@ -353,7 +353,7 @@ export default function StylistPage() {
                 <div key={sl.key} className="aspect-[3/4] animate-pulse rounded-2xl bg-white/5" />
               ))}
             </div>
-          ) : looks || Object.keys(ownedPhotos).length > 0 ? (
+          ) : (
             <>
               <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
                 {SLOTS.filter((sl) => outfit[sl.key] && outfit[sl.key].toLowerCase() !== "not needed").map((sl, i) => {
@@ -370,7 +370,18 @@ export default function StylistPage() {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={src} alt={own ? outfit[sl.key] : found?.alt || outfit[sl.key]} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
                       ) : (
-                        <div className="flex h-full items-center justify-center p-6 text-center font-serif text-lg text-ink/70">{outfit[sl.key]}</div>
+                        <div
+                          className="flex h-full items-center justify-center gap-2 pb-12"
+                          style={{
+                            background: `radial-gradient(circle at 50% 38%, ${/^#[0-9a-fA-F]{6}/.test(outfit.palette?.[sl.key] || "") ? outfit.palette[sl.key].slice(0, 7) : "#5c1832"}cc, #16100f 78%)`,
+                          }}
+                        >
+                          {emojisFor(outfit[sl.key], sl.key).map((e) => (
+                            <span key={e} className="text-6xl drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)] transition duration-500 group-hover:scale-110 md:text-7xl">
+                              {e}
+                            </span>
+                          ))}
+                        </div>
                       )}
                       {own && <span className="absolute top-3 left-3 rounded-full bg-black/70 px-3 py-1 text-xs text-ink">Yours</span>}
                       <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-4 pt-10">
@@ -399,17 +410,6 @@ export default function StylistPage() {
                 </p>
               )}
             </>
-          ) : (
-            <div className="card mx-auto mt-6 max-w-md p-4">
-              <div className="aspect-[5/6] overflow-hidden rounded-2xl">
-                <OutfitSketch
-                  palette={outfit.palette}
-                  onePiece={outfit.one_piece}
-                  owned={ownedPhotos}
-                  labels={{ top: outfit.top, bottom: outfit.bottom, shoes: outfit.shoes, accessories: outfit.accessories }}
-                />
-              </div>
-            </div>
           )}
 
           {features?.ai_preview && (

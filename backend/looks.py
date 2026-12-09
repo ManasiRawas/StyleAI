@@ -16,7 +16,7 @@ class LooksUnavailable(Exception):
 
 
 def _mock() -> bool:
-    return os.getenv("AI_MOCK") == "1"
+    return os.getenv("LOOKS_MOCK") == "1"
 
 
 def enabled() -> bool:
