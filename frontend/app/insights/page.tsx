@@ -62,7 +62,7 @@ export default function InsightsPage() {
         Real usage of StyleAI over the last 30 days, from first-party anonymous event tracking. No personal data
         is collected. Updates every minute.
       </p>
-      {error && <p className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && <p className="mt-6 rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
       {!s && !error && <p className="mt-10 text-muted">Loading metrics…</p>}
 
       {s && (
@@ -105,7 +105,7 @@ export default function InsightsPage() {
                 {s.funnel.map((f) => (
                   <li key={f.step}>
                     <div className="flex justify-between text-sm"><span>{f.step}</span><span className="text-muted">{f.visitors} · {top ? Math.round((100 * f.visitors) / top) : 0}%</span></div>
-                    <div className="mt-1 h-3 rounded-full bg-sand"><div className="h-3 rounded-full bg-ink" style={{ width: `${top ? (100 * f.visitors) / top : 0}%` }} /></div>
+                    <div className="mt-1 h-3 rounded-full bg-sand"><div className="h-3 rounded-full bg-gradient-to-r from-[#f2a7c0] to-[#d9b77e]" style={{ width: `${top ? (100 * f.visitors) / top : 0}%` }} /></div>
                   </li>
                 ))}
               </ul>

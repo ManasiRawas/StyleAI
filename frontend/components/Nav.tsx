@@ -23,10 +23,10 @@ export default function Nav() {
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#e4dccf] bg-ivory/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-white/10 bg-ivory/70 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
         <Link href="/" className="font-serif text-2xl font-bold tracking-tight">
-          Style<span className="text-wine">AI</span>
+          Style<span className="gradient-text">AI</span>
         </Link>
         <nav className="hidden gap-7 text-sm font-medium md:flex">
           {LINKS.map((l) => (
@@ -40,7 +40,7 @@ export default function Nav() {
           ))}
         </nav>
         <button
-          className="rounded-full border border-ink/20 px-4 py-1.5 text-sm md:hidden"
+          className="rounded-full border border-white/20 px-4 py-1.5 text-sm md:hidden"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-label="Menu"
@@ -49,7 +49,7 @@ export default function Nav() {
         </button>
       </div>
       {open && (
-        <nav className="flex flex-col border-t border-[#e4dccf] px-5 py-3 md:hidden">
+        <nav className="flex flex-col border-t border-white/10 px-5 py-3 md:hidden">
           {LINKS.map((l) => (
             <Link
               key={l.href}

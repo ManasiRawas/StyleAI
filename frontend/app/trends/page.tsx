@@ -33,7 +33,7 @@ export default function TrendsPage() {
         The trend layer that feeds the stylist. When it&apos;s switched on, outfits lean towards these colours,
         silhouettes and pieces, and each look shows which trends it uses.
       </p>
-      {error && <p className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && <p className="mt-6 rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
 
       {t && (
         <>
@@ -59,7 +59,7 @@ export default function TrendsPage() {
           <section className="mt-12 grid gap-8 md:grid-cols-2">
             <div className="card p-6">
               <h2 className="font-serif text-2xl font-bold">Silhouettes</h2>
-              <ul className="mt-4 divide-y divide-[#eee6da]">
+              <ul className="mt-4 divide-y divide-white/10">
                 {t.silhouettes.map((s) => (
                   <li key={s.name} className="flex items-center justify-between py-3">
                     <span>{s.name}</span>
@@ -70,7 +70,7 @@ export default function TrendsPage() {
             </div>
             <div className="card p-6">
               <h2 className="font-serif text-2xl font-bold">Key pieces</h2>
-              <ul className="mt-4 divide-y divide-[#eee6da]">
+              <ul className="mt-4 divide-y divide-white/10">
                 {t.pieces.map((p) => (
                   <li key={p.name} className="flex items-center justify-between py-3">
                     <span>{p.name} <span className="text-xs text-muted">· {p.category}</span></span>

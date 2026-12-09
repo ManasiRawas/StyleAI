@@ -13,6 +13,12 @@ const SLOTS: { key: keyof Pick<Outfit, "top" | "bottom" | "shoes" | "accessories
   { key: "accessories", label: "Accessories" },
 ];
 
+const PALETTE: [string, string][] = [
+  ["Burgundy", "#6D1A36"], ["Chocolate brown", "#4B2E22"], ["Butter yellow", "#F3DE8A"], ["Olive green", "#6B6B3A"],
+  ["Ivory", "#F4EFE3"], ["Navy", "#1F2A44"], ["Rust", "#B5532E"], ["Wide-leg trousers", "#9a8c80"],
+  ["Relaxed tailoring", "#c9b8a6"], ["Suede jacket", "#8a5a3b"], ["Indo-western fusion", "#e58fab"], ["Quiet luxury", "#d9b77e"],
+];
+
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
   return (
     <div>
@@ -99,18 +105,36 @@ export default function StylistPage() {
   return (
     <div>
       {/* Hero */}
-      <section className="mx-auto max-w-6xl px-5 pt-14 pb-10 text-center md:pt-20">
-        <p className="eyebrow">AI fashion stylist</p>
-        <h1 className="mx-auto mt-4 max-w-3xl font-serif text-4xl leading-tight font-bold md:text-6xl">
-          Dress for the moment, from the wardrobe you already own.
+      <section className="rise mx-auto max-w-6xl px-5 pt-16 pb-10 text-center md:pt-24">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-medium text-ink/80">
+          <span className="h-1.5 w-1.5 rounded-full bg-wine" /> AI stylist · Wardrobe vision · Trend intelligence
+        </span>
+        <h1 className="mx-auto mt-6 max-w-4xl font-serif text-5xl leading-[1.05] font-bold md:text-7xl">
+          Dress for the moment, <span className="gradient-text italic">from the wardrobe you own.</span>
         </h1>
-        <p className="mx-auto mt-5 max-w-2xl text-lg text-muted">
+        <p className="mx-auto mt-6 max-w-2xl text-lg text-muted">
           StyleAI plans a complete outfit around your occasion, the weather and your taste, styled with this
           season&apos;s trends, then shows you where to shop anything you&apos;re missing.
         </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a href="#stylist" className="btn btn-primary px-7">Style me now</a>
+          <Link href="/wardrobe" className="btn btn-outline px-7">Upload my wardrobe</Link>
+        </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-8 px-5 lg:grid-cols-[1fr_1.1fr]">
+      {/* Trend palette strip */}
+      <div className="relative mb-12 overflow-hidden border-y border-white/10 bg-black/30 py-3" aria-hidden="true">
+        <div className="marquee flex w-max gap-10 whitespace-nowrap">
+          {[...PALETTE, ...PALETTE].map(([name, hex], i) => (
+            <span key={i} className="flex items-center gap-2 text-sm text-ink/70">
+              <span className="h-3 w-3 rounded-full ring-1 ring-white/20" style={{ background: hex }} />
+              {name}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <section id="stylist" className="mx-auto grid max-w-6xl scroll-mt-24 gap-8 px-5 lg:grid-cols-[1fr_1.1fr]">
         {/* Form */}
         <form onSubmit={generate} className="card space-y-5 p-6 md:p-8">
           <h2 className="font-serif text-2xl font-bold">Plan an outfit</h2>
@@ -134,7 +158,7 @@ export default function StylistPage() {
           <div>
             <label className="label" htmlFor="color">Favourite colour</label>
             <div className="flex items-center gap-3">
-              <input id="color" type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-11 w-16 cursor-pointer rounded-lg border border-[#d8cfc2] bg-white" />
+              <input id="color" type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-11 w-16 cursor-pointer rounded-lg border border-white/15 bg-sand" />
               <span className="font-mono text-sm text-muted">{color.toUpperCase()}</span>
             </div>
           </div>
@@ -162,7 +186,7 @@ export default function StylistPage() {
             </label>
           </div>
 
-          {error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+          {error && <p className="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
 
           <button type="submit" disabled={loading} className="btn btn-primary w-full py-4 text-base">
             {loading ? "Styling your look…" : "Generate my outfit"}
@@ -173,24 +197,24 @@ export default function StylistPage() {
         <div className="card p-6 md:p-8">
           {!outfit ? (
             <div className="flex h-full min-h-[420px] flex-col items-center justify-center text-center">
-              <div className="mb-5 grid h-20 w-20 place-items-center rounded-full bg-sand font-serif text-3xl text-wine">S</div>
+              <div className="mb-5 grid h-20 w-20 place-items-center rounded-full border border-white/10 bg-gradient-to-br from-[#5c1832] to-[#1d1719] font-serif text-3xl text-gold">S</div>
               <h3 className="font-serif text-2xl font-bold">Your look appears here</h3>
               <p className="mt-2 max-w-sm text-muted">Fill in the occasion and preferences, then generate. Each outfit comes with trend notes and shopping links.</p>
             </div>
           ) : (
-            <div>
+            <div className="rise">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="eyebrow">Your outfit</p>
                   <h3 className="mt-1 font-serif text-2xl font-bold capitalize">{occasion}</h3>
                 </div>
-                <div className="rounded-2xl bg-ink px-4 py-2 text-center text-ivory">
+                <div className="rounded-2xl bg-gradient-to-br from-[#f2a7c0] to-[#d9b77e] px-4 py-2 text-center text-[#170d11]">
                   <div className="text-2xl font-bold">{outfit.style_score}</div>
                   <div className="text-[10px] tracking-widest uppercase opacity-70">Style score</div>
                 </div>
               </div>
 
-              <dl className="mt-6 divide-y divide-[#eee6da]">
+              <dl className="mt-6 divide-y divide-white/10">
                 {SLOTS.map((s) => {
                   const value = outfit[s.key];
                   const fromWardrobe = outfit.wardrobe_items_used.some((w) => value.toLowerCase().includes(w.toLowerCase()));
@@ -260,11 +284,11 @@ export default function StylistPage() {
 
       {/* SAZERI */}
       <section className="mx-auto mt-16 max-w-6xl px-5">
-        <div className="grid items-center gap-8 overflow-hidden rounded-3xl bg-wine p-8 text-ivory md:grid-cols-[1.4fr_1fr] md:p-12">
+        <div className="grid items-center gap-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#5c1832] via-[#2b1019] to-[#16100f] p-8 md:grid-cols-[1.4fr_1fr] md:p-12">
           <div>
-            <p className="text-xs font-semibold tracking-[0.18em] text-ivory/70 uppercase">Featured brand partner</p>
+            <p className="text-xs font-semibold tracking-[0.18em] text-gold uppercase">Featured brand partner</p>
             <h2 className="mt-3 font-serif text-3xl font-bold md:text-4xl">SAZERI Studio</h2>
-            <p className="mt-4 max-w-xl text-ivory/85">
+            <p className="mt-4 max-w-xl text-ink/80">
               Pune-born clothing label and StyleAI&apos;s first brand partner. The SAZERI collection is coming to
               Shop the Look soon. Until then, see the latest drops and reach out on Instagram.
             </p>
@@ -275,7 +299,7 @@ export default function StylistPage() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => track("sazeri_click", { source: "home" })}
-              className="btn bg-ivory text-ink hover:bg-white"
+              className="btn bg-ivory text-ink hover:bg-sand"
             >
               Follow @{SAZERI.handle} ↗
             </a>
@@ -292,8 +316,8 @@ export default function StylistPage() {
             ["03", "Get a complete look", "A styled outfit that prefers pieces you already own, with a style score and reasoning."],
             ["04", "Shop what's missing", "Search links for each gap in the outfit, plus our partner brand SAZERI Studio."],
           ].map(([n, t, d]) => (
-            <div key={n} className="border-t border-ink/15 pt-5">
-              <p className="font-serif text-3xl text-wine">{n}</p>
+            <div key={n} className="card p-6">
+              <p className="gradient-text font-serif text-4xl">{n}</p>
               <h3 className="mt-3 font-semibold">{t}</h3>
               <p className="mt-2 text-sm text-muted">{d}</p>
             </div>

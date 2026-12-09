@@ -39,7 +39,7 @@ export default function AboutPage() {
 
       <section className="mt-12">
         <h2 className="font-serif text-2xl font-bold">How it&apos;s built</h2>
-        <dl className="mt-4 divide-y divide-[#e4dccf]">
+        <dl className="mt-4 divide-y divide-white/10">
           {STACK.map(([k, v]) => (
             <div key={k} className="grid gap-1 py-3 sm:grid-cols-[140px_1fr]">
               <dt className="text-sm font-semibold">{k}</dt>

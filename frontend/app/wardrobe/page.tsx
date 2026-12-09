@@ -78,7 +78,7 @@ export default function WardrobePage() {
       </div>
 
       <label
-        className="card mt-8 flex cursor-pointer flex-col items-center justify-center border-2 border-dashed border-[#d8cfc2] p-10 text-center hover:border-wine"
+        className="card mt-8 flex cursor-pointer flex-col items-center justify-center border-2 border-dashed border-white/15 p-10 text-center hover:border-wine"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
@@ -91,7 +91,7 @@ export default function WardrobePage() {
         <p className="mt-1 text-xs text-muted">Tip: one item per photo, on a plain background.</p>
       </label>
 
-      {error && <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && <p className="mt-4 rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
 
       {items.length > 0 && (
         <>
@@ -100,7 +100,7 @@ export default function WardrobePage() {
               <button
                 key={c}
                 onClick={() => setFilter(c)}
-                className={`rounded-full px-4 py-1.5 text-sm ${filter === c ? "bg-ink text-ivory" : "border border-ink/15 bg-white"}`}
+                className={`rounded-full px-4 py-1.5 text-sm ${filter === c ? "bg-ink text-ivory" : "border border-ink/15 bg-sand"}`}
               >
                 {c} {c === "All" ? items.length : counts[c]}
               </button>
@@ -121,7 +121,7 @@ export default function WardrobePage() {
                     aria-label="Item name"
                   />
                   <div className="mt-2 flex items-center gap-2 text-xs text-muted">
-                    <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: item.color_hex }} />
+                    <span className="h-3 w-3 rounded-full border border-white/20" style={{ background: item.color_hex }} />
                     {item.category} · {item.color_name} · {item.pattern}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1">
@@ -129,7 +129,7 @@ export default function WardrobePage() {
                       <span key={t} className="rounded-full bg-sand px-2 py-0.5 text-[11px]">{t}</span>
                     ))}
                   </div>
-                  <button onClick={() => remove(item.id)} className="mt-3 text-xs text-muted hover:text-red-700">Remove</button>
+                  <button onClick={() => remove(item.id)} className="mt-3 text-xs text-muted hover:text-red-300">Remove</button>
                 </div>
               </div>
             ))}
