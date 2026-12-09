@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import OutfitSketch from "@/components/OutfitSketch";
-import { api, shopLinks, SAZERI, type Outfit } from "@/lib/api";
+import { api, shopLinks, SAZERI, type AppConfig, type LookPhoto, type Outfit } from "@/lib/api";
 import { useWardrobe } from "@/lib/wardrobe";
 import { track } from "@/lib/track";
 
@@ -53,6 +53,14 @@ export default function StylistPage() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState("");
 
+  const [features, setFeatures] = useState<AppConfig["features"]>();
+  const [looks, setLooks] = useState<LookPhoto[] | null>(null);
+  const [looksLoading, setLooksLoading] = useState(false);
+
+  useEffect(() => {
+    api<AppConfig>("config").then((c) => setFeatures(c.features)).catch(() => {});
+  }, []);
+
   // Free the old preview image when it is replaced
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
 
@@ -84,6 +92,8 @@ export default function StylistPage() {
       setOutfit(data);
       setPreview(null);
       setPreviewError("");
+      setLooks(null);
+      if (features?.look_photos) loadLooks(data);
       track("outfit_generated", {
         occasion: occasion.trim().toLowerCase(),
         style,
@@ -119,6 +129,30 @@ export default function StylistPage() {
         (w) => outfit.wardrobe_items_used.includes(w.name) && outfit[s.key].toLowerCase().includes(w.name.toLowerCase())
       );
       if (item) ownedPhotos[s.key] = item.thumb;
+    }
+  }
+
+  async function loadLooks(o: Outfit) {
+    const owned = new Set(
+      SLOTS.filter((sl) => o.wardrobe_items_used.some((w) => o[sl.key].toLowerCase().includes(w.toLowerCase()))).map((sl) => sl.label)
+    );
+    const items = SLOTS.filter((sl) => !owned.has(sl.label) && o[sl.key] && o[sl.key].toLowerCase() !== "not needed").map((sl) => ({
+      slot: sl.label,
+      query: (o.shop_items.find((i) => i.label === sl.label)?.query || o[sl.key]).slice(0, 80),
+    }));
+    if (items.length === 0) return;
+    setLooksLoading(true);
+    try {
+      const res = await api<{ items: LookPhoto[] }>("look-photos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      });
+      setLooks(res.items);
+    } catch {
+      setLooks(null);
+    } finally {
+      setLooksLoading(false);
     }
   }
 
@@ -311,13 +345,62 @@ export default function StylistPage() {
       {outfit && (
         <section className="rise mx-auto mt-12 max-w-6xl px-5">
           <p className="eyebrow">See the look</p>
-          <h2 className="mt-2 font-serif text-3xl font-bold">Your outfit, laid out</h2>
-          <div className="mt-6 grid gap-6 md:grid-cols-2">
-            <div className="card p-4">
-              <div className="mb-3 flex items-center justify-between px-2">
-                <p className="text-sm font-semibold">Style sketch</p>
-                <p className="text-xs text-muted">Instant · in your outfit&apos;s colours</p>
+          <h2 className="mt-2 font-serif text-3xl font-bold">Your outfit, piece by piece</h2>
+
+          {looksLoading ? (
+            <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+              {SLOTS.map((sl) => (
+                <div key={sl.key} className="aspect-[3/4] animate-pulse rounded-2xl bg-white/5" />
+              ))}
+            </div>
+          ) : looks || Object.keys(ownedPhotos).length > 0 ? (
+            <>
+              <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+                {SLOTS.filter((sl) => outfit[sl.key] && outfit[sl.key].toLowerCase() !== "not needed").map((sl, i) => {
+                  const own = ownedPhotos[sl.key];
+                  const found = looks?.find((l) => l.slot === sl.label)?.photo;
+                  const src = own || found?.image;
+                  return (
+                    <figure
+                      key={sl.key}
+                      className="rise group relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/10 bg-sand"
+                      style={{ animationDelay: `${i * 80}ms` }}
+                    >
+                      {src ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={src} alt={own ? outfit[sl.key] : found?.alt || outfit[sl.key]} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+                      ) : (
+                        <div className="flex h-full items-center justify-center p-6 text-center font-serif text-lg text-ink/70">{outfit[sl.key]}</div>
+                      )}
+                      {own && <span className="absolute top-3 left-3 rounded-full bg-black/70 px-3 py-1 text-xs text-ink">Yours</span>}
+                      <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-4 pt-10">
+                        <p className="text-[10px] font-semibold tracking-[0.2em] text-gold uppercase">{sl.label}</p>
+                        <p className="mt-1 text-sm leading-snug font-medium">{outfit[sl.key]}</p>
+                      </figcaption>
+                    </figure>
+                  );
+                })}
               </div>
+              {looks && looks.some((l) => l.photo) && (
+                <p className="mt-3 text-xs text-muted">
+                  Inspiration photos, not exact products ·{" "}
+                  {looks
+                    .filter((l) => l.photo)
+                    .map((l, i, arr) => (
+                      <span key={l.slot}>
+                        <a href={l.photo!.page_url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                          {l.photo!.photographer}
+                        </a>
+                        {i < arr.length - 1 ? ", " : ""}
+                      </span>
+                    ))}{" "}
+                  on{" "}
+                  <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer" className="underline">Pexels</a>
+                </p>
+              )}
+            </>
+          ) : (
+            <div className="card mx-auto mt-6 max-w-md p-4">
               <div className="aspect-[5/6] overflow-hidden rounded-2xl">
                 <OutfitSketch
                   palette={outfit.palette}
@@ -327,44 +410,28 @@ export default function StylistPage() {
                 />
               </div>
             </div>
+          )}
 
-            <div className="card flex flex-col p-4">
-              <div className="mb-3 flex items-center justify-between px-2">
-                <p className="text-sm font-semibold">AI photo preview</p>
-                <p className="text-xs text-muted">Realistic flat-lay · made on request</p>
-              </div>
-              <div className="relative flex aspect-[5/6] items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-black/30">
-                {preview ? (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={preview.url} alt={`AI flat-lay of ${outfit.top}, ${outfit.bottom}, ${outfit.shoes}, ${outfit.accessories}`} className="h-full w-full object-cover" />
-                    <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1 text-xs text-ink/90">AI-generated preview</span>
-                  </>
-                ) : previewLoading ? (
-                  <div className="text-center">
-                    <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-wine" />
-                    <p className="mt-4 text-sm text-muted">Styling your flat-lay… about 10–20 seconds</p>
-                  </div>
-                ) : (
-                  <div className="px-8 text-center">
-                    <p className="font-serif text-2xl font-bold">See it for real</p>
-                    <p className="mt-2 text-sm text-muted">
-                      Generate a photo-style flat-lay of this exact outfit
-                      {Object.keys(ownedPhotos).length > 0 ? ", using your own wardrobe pieces" : ""}.
-                    </p>
-                    <button onClick={seeThisLook} className="btn btn-primary mt-6">See this look</button>
-                    <p className="mt-3 text-xs text-muted">5 previews per day</p>
-                  </div>
-                )}
-              </div>
-              {previewError && <p className="mt-3 rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-300">{previewError}</p>}
-              {preview && (
-                <button onClick={seeThisLook} disabled={previewLoading} className="btn btn-outline mt-3 self-center text-sm">
-                  {previewLoading ? "Generating…" : "Try another angle"}
-                </button>
+          {features?.ai_preview && (
+            <div className="card mt-6 flex flex-col items-center p-6 text-center">
+              {preview ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={preview.url} alt={`AI flat-lay of ${outfit.top}, ${outfit.bottom}, ${outfit.shoes}, ${outfit.accessories}`} className="max-h-[640px] rounded-2xl" />
+                  <span className="mt-2 text-xs text-muted">AI-generated preview</span>
+                </>
+              ) : (
+                <>
+                  <p className="font-serif text-2xl font-bold">See it as one look</p>
+                  <p className="mt-2 text-sm text-muted">Generate a photo-style flat-lay of this exact outfit.</p>
+                  <button onClick={seeThisLook} disabled={previewLoading} className="btn btn-primary mt-5">
+                    {previewLoading ? "Styling your flat-lay…" : "See this look"}
+                  </button>
+                </>
               )}
+              {previewError && <p className="mt-3 rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-300">{previewError}</p>}
             </div>
-          </div>
+          )}
         </section>
       )}
 

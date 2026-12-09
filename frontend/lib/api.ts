@@ -40,6 +40,13 @@ export type AppConfig = {
   payment_links: { premium: string; pro: string };
   brand: { instagram_handle: string; instagram_url: string };
   contact: { address: string };
+  features?: { look_photos: boolean; ai_preview: boolean };
+};
+
+export type LookPhoto = {
+  slot: string;
+  query: string;
+  photo: { image: string; alt: string; photographer: string; photographer_url: string; page_url: string } | null;
 };
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {

@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 load_dotenv()
 
 import ai  # noqa: E402
+import looks  # noqa: E402
 import analytics  # noqa: E402
 
 app = FastAPI(title="StyleAI API", version="4.0.0")
@@ -87,6 +88,15 @@ class VisualRequest(BaseModel):
     references: list[str] = Field(default_factory=list, max_length=4)
 
 
+class LookItem(BaseModel):
+    slot: str = Field(max_length=20)
+    query: str = Field(min_length=2, max_length=80)
+
+
+class LookRequest(BaseModel):
+    items: list[LookItem] = Field(min_length=1, max_length=4)
+
+
 class Event(BaseModel):
     visitor_id: str = Field(min_length=8, max_length=64)
     session_id: str = Field(min_length=8, max_length=64)
@@ -114,6 +124,11 @@ def config():
             "instagram_url": "https://www.instagram.com/sazeristudio/",
         },
         "contact": {"address": "1305 Kasba Peth, Pune, Maharashtra, India"},
+        "features": {
+            "look_photos": looks.enabled(),
+            # Paid Gemini image previews stay off unless explicitly switched on
+            "ai_preview": os.getenv("ENABLE_AI_PREVIEW") == "1",
+        },
     }
 
 
@@ -183,8 +198,19 @@ def _decode_data_url(url: str) -> tuple[bytes, str] | None:
     return (data, m.group(1)) if len(data) <= 1_000_000 else None
 
 
+@app.post("/look-photos")
+def look_photos(data: LookRequest, request: Request):
+    check_rate_limit(request)
+    try:
+        return {"items": looks.photos_for([i.model_dump() for i in data.items])}
+    except looks.LooksUnavailable as exc:
+        raise HTTPException(503, str(exc))
+
+
 @app.post("/visualize-outfit")
 def visualize(data: VisualRequest, request: Request):
+    if os.getenv("ENABLE_AI_PREVIEW") != "1":
+        raise HTTPException(404, "Not found")
     check_image_quota(request)
     refs = [r for r in (_decode_data_url(u) for u in data.references) if r]
     try:
