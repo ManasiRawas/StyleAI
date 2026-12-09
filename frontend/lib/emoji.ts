@@ -27,6 +27,7 @@ const RULES: [RegExp, string][] = [
   [/\bhat\b|fedora/, "👒"],
   [/scarf|stole|dupatta|shawl/, "🧣"],
   [/\btie\b/, "👔"],
+  [/belt|brooch|hair clip|hairpin/, "✨"],
 ];
 
 const SLOT_DEFAULT: Record<string, string> = { top: "👚", bottom: "👖", shoes: "👟", accessories: "👜" };
