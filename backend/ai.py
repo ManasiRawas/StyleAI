@@ -6,11 +6,11 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
-MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # Tried in order when the main model is busy (503/500/429)
 FALLBACK_MODELS = [
     m.strip()
-    for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.6-flash,gemini-3.5-flash-lite").split(",")
+    for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.1-flash-lite,gemini-3.6-flash").split(",")
     if m.strip()
 ]
 RETRYABLE = {429, 500, 503, 504}
@@ -29,8 +29,11 @@ def _get_client():
         if not key:
             raise AIUnavailable("GEMINI_API_KEY is not set on the server.")
         from google import genai
+        from google.genai import types
 
-        _client = genai.Client(api_key=key)
+        # Cap each request so a busy model can't hang the API (milliseconds)
+        timeout_ms = int(os.getenv("GEMINI_TIMEOUT_MS", "25000"))
+        _client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=timeout_ms))
     return _client
 
 
@@ -161,8 +164,8 @@ def _generate(contents, config):
                     continue  # model may not support thinking_level; retry without it
                 break
         code = getattr(last, "code", None) or getattr(last, "status_code", None)
-        if code not in RETRYABLE and code != 404:
-            break
+        if code is not None and code not in RETRYABLE and code != 404:
+            break  # a real client error; other models won't help
     raise last
 
 
