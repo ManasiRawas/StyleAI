@@ -7,6 +7,13 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+# Tried in order when the main model is busy (503/500/429)
+FALLBACK_MODELS = [
+    m.strip()
+    for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.6-flash,gemini-3.5-flash-lite").split(",")
+    if m.strip()
+]
+RETRYABLE = {429, 500, 503, 504}
 
 _client = None
 
@@ -125,6 +132,23 @@ ITEM_PROMPT = (
 # ---------- Calls ----------
 
 
+def _generate(contents, config):
+    """Call Gemini, falling back to other models when one is overloaded."""
+    last = None
+    for model in [MODEL, *FALLBACK_MODELS]:
+        try:
+            return _get_client().models.generate_content(model=model, contents=contents, config=config)
+        except AIUnavailable:
+            raise
+        except Exception as exc:
+            code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+            print(f"Gemini model {model} failed with {code}", flush=True)
+            last = exc
+            if code not in RETRYABLE and code != 404:
+                break
+    raise last
+
+
 def _describe(exc: Exception) -> str:
     """Log the full Gemini error server-side; return a short, safe reason."""
     print(f"Gemini error: {type(exc).__name__}: {exc}", flush=True)
@@ -165,8 +189,7 @@ def generate_outfit(req: dict, trends: Optional[dict]) -> OutfitAI:
     from google.genai import types
 
     try:
-        resp = _get_client().models.generate_content(
-            model=MODEL,
+        resp = _generate(
             contents=build_outfit_prompt(req, trends),
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
@@ -213,8 +236,7 @@ def analyze_item(image: bytes, mime_type: str) -> ItemAI:
     from google.genai import types
 
     try:
-        resp = _get_client().models.generate_content(
-            model=MODEL,
+        resp = _generate(
             contents=[types.Part.from_bytes(data=image, mime_type=mime_type), ITEM_PROMPT],
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
