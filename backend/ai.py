@@ -125,6 +125,19 @@ ITEM_PROMPT = (
 # ---------- Calls ----------
 
 
+def _describe(exc: Exception) -> str:
+    """Log the full Gemini error server-side; return a short, safe reason."""
+    print(f"Gemini error: {type(exc).__name__}: {exc}", flush=True)
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    status = getattr(exc, "status", None)
+    text = str(exc).lower()
+    if code in (400, 403) and ("api key" in text or "api_key" in text or "permission" in text):
+        return "Gemini API key is invalid or not allowed (check GEMINI_API_KEY)."
+    if code == 429:
+        return "Gemini quota reached. Please try again later."
+    return f"Gemini request failed ({code or type(exc).__name__}{' ' + str(status) if status else ''})."
+
+
 def _mock_enabled() -> bool:
     return os.getenv("AI_MOCK") == "1"
 
@@ -164,7 +177,7 @@ def generate_outfit(req: dict, trends: Optional[dict]) -> OutfitAI:
     except AIUnavailable:
         raise
     except Exception as exc:  # network, quota, safety blocks
-        raise AIUnavailable(f"Gemini request failed: {type(exc).__name__}") from exc
+        raise AIUnavailable(_describe(exc)) from exc
 
     parsed = resp.parsed
     if parsed is None:
@@ -212,7 +225,7 @@ def analyze_item(image: bytes, mime_type: str) -> ItemAI:
     except AIUnavailable:
         raise
     except Exception as exc:
-        raise AIUnavailable(f"Gemini request failed: {type(exc).__name__}") from exc
+        raise AIUnavailable(_describe(exc)) from exc
 
     parsed = resp.parsed
     if parsed is None:
