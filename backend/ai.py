@@ -132,20 +132,37 @@ ITEM_PROMPT = (
 # ---------- Calls ----------
 
 
+THINKING_LEVEL = os.getenv("GEMINI_THINKING_LEVEL", "LOW")  # styling needs little reasoning
+
+
 def _generate(contents, config):
-    """Call Gemini, falling back to other models when one is overloaded."""
+    """Call Gemini with low thinking for speed, falling back to other models when one is busy."""
+    import time
+    from google.genai import types
+
     last = None
     for model in [MODEL, *FALLBACK_MODELS]:
-        try:
-            return _get_client().models.generate_content(model=model, contents=contents, config=config)
-        except AIUnavailable:
-            raise
-        except Exception as exc:
-            code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
-            print(f"Gemini model {model} failed with {code}", flush=True)
-            last = exc
-            if code not in RETRYABLE and code != 404:
+        cfg = config
+        if THINKING_LEVEL and config is not None:
+            cfg = config.model_copy(update={"thinking_config": types.ThinkingConfig(thinking_level=THINKING_LEVEL)})
+        for attempt_cfg in (cfg, config):
+            t0 = time.time()
+            try:
+                resp = _get_client().models.generate_content(model=model, contents=contents, config=attempt_cfg)
+                print(f"Gemini {model} ok in {time.time() - t0:.1f}s", flush=True)
+                return resp
+            except AIUnavailable:
+                raise
+            except Exception as exc:
+                code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+                print(f"Gemini {model} failed with {code} after {time.time() - t0:.1f}s", flush=True)
+                last = exc
+                if code == 400 and attempt_cfg is not config:
+                    continue  # model may not support thinking_level; retry without it
                 break
+        code = getattr(last, "code", None) or getattr(last, "status_code", None)
+        if code not in RETRYABLE and code != 404:
+            break
     raise last
 
 
