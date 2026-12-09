@@ -190,6 +190,8 @@ def visualize(data: VisualRequest, request: Request):
     try:
         img, mime = ai.visualize_outfit(data.model_dump(), data.gender, refs)
     except ai.AIUnavailable as exc:
+        if "quota" in str(exc).lower():
+            raise HTTPException(503, "AI photo previews are taking a short break. The style sketch shows your look meanwhile.")
         raise HTTPException(503, f"Couldn't create the outfit preview. {exc}")
     return Response(content=img, media_type=mime, headers={"Cache-Control": "no-store"})
 
