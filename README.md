@@ -6,6 +6,8 @@ StyleAI is a fashion-tech product that plans complete outfits from the clothes y
 
 ![StyleAI home](docs/screenshots/hero.jpg)
 
+▶️ **[Watch the 30-second demo](docs/StyleAI-demo.mp4)**
+
 ## The problem
 
 People own more clothes than they wear, yet still feel they have "nothing to wear". Generic styling apps recommend new purchases instead of working with an existing wardrobe, and they rarely explain why a look works or whether it's current.
