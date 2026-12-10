@@ -22,11 +22,12 @@ ALLOWED_EVENTS = {
     "plan_click",
     "trend_view",
     "outfit_visualized",
+    "recruiter_click",
 }
 
 ALLOWED_PROPS = {
     "path", "occasion", "style", "weather", "dress_code", "used_wardrobe", "trend_matches",
-    "style_score", "category", "slot", "store", "plan", "source", "with_wardrobe",
+    "style_score", "category", "slot", "store", "plan", "source", "with_wardrobe", "channel",
 }
 
 

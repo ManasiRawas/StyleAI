@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { emojisFor } from "@/lib/emoji";
+import HireMe from "@/components/HireMe";
 import { api, shopLinks, SAZERI, type AppConfig, type LookPhoto, type Outfit } from "@/lib/api";
 import { useWardrobe } from "@/lib/wardrobe";
 import { track } from "@/lib/track";
@@ -507,6 +508,7 @@ export default function StylistPage() {
           ))}
         </div>
       </section>
+      <HireMe source="home" />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ADDRESS, SAZERI } from "@/lib/api";
+import HireMe from "@/components/HireMe";
 
 export const metadata: Metadata = { title: "About" };
 
@@ -53,17 +54,9 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section className="mt-12 rounded-3xl bg-sand/70 p-8">
-        <h2 className="font-serif text-2xl font-bold">Built by Manasi Rawas</h2>
-        <p className="mt-3 text-muted">
-          Business and data analyst working at the intersection of fashion, technology and consumer intelligence,
-          and founder of SAZERI Studio, StyleAI&apos;s first brand partner.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <a href="https://www.linkedin.com/in/manasi-rawas-analytics" target="_blank" rel="noopener noreferrer" className="btn btn-primary">LinkedIn ↗</a>
-          <a href={SAZERI.url} target="_blank" rel="noopener noreferrer" className="btn btn-outline">@{SAZERI.handle} ↗</a>
-        </div>
-      </section>
+      <div className="-mx-5">
+        <HireMe source="about" />
+      </div>
 
       <section id="privacy" className="mt-12 scroll-mt-24">
         <h2 className="font-serif text-2xl font-bold">Privacy</h2>

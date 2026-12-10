@@ -39,6 +39,13 @@ export default function Nav() {
             </Link>
           ))}
         </nav>
+        <Link
+          href="/#hire"
+          onClick={() => track("recruiter_click", { channel: "nav", source: pathname })}
+          className="hidden rounded-full bg-gradient-to-r from-[#f2a7c0] to-[#d9b77e] px-4 py-1.5 text-sm font-semibold text-[#170d11] md:inline-block"
+        >
+          Hire Manasi
+        </Link>
         <button
           className="rounded-full border border-white/20 px-4 py-1.5 text-sm md:hidden"
           onClick={() => setOpen(!open)}
@@ -50,6 +57,7 @@ export default function Nav() {
       </div>
       {open && (
         <nav className="flex flex-col border-t border-white/10 px-5 py-3 md:hidden">
+          <Link href="/#hire" onClick={() => setOpen(false)} className="py-2 font-semibold text-wine">Hire Manasi</Link>
           {LINKS.map((l) => (
             <Link
               key={l.href}

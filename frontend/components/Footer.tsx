@@ -36,7 +36,8 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10 py-5 text-center text-xs text-ink/50">
-        © 2026 StyleAI · Built by Manasi Rawas in partnership with SAZERI Studio
+        © 2026 StyleAI · Built by{" "}
+        <Link href="/#hire" className="underline-offset-2 hover:underline">Manasi Rawas</Link>, open to new roles · in partnership with SAZERI Studio
       </div>
     </footer>
   );

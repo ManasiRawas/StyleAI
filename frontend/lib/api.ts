@@ -67,6 +67,12 @@ export const SAZERI = {
   url: "https://www.instagram.com/sazeristudio/",
 };
 
+export const MANASI = {
+  linkedin: "https://www.linkedin.com/in/manasi-rawas-analytics",
+  email: "manasirawas26@gmail.com",
+  github: "https://github.com/ManasiRawas",
+};
+
 export const ADDRESS = "1305 Kasba Peth, Pune, Maharashtra, India";
 
 export function shopLinks(query: string) {
